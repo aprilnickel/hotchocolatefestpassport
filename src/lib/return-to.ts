@@ -94,29 +94,3 @@ export function signInRedirectPath(
 
   return `/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
 }
-
-/**
- * Resolve returnTo for tenant /sign-in (rewrite + query param).
- */
-export function resolveReturnToForSignInRedirect(
-  request: {
-    nextUrl: URL;
-    headers: Headers;
-  },
-  eventSlug: string
-): string {
-  const fromQuery = validateReturnTo(
-    request.nextUrl.searchParams.get("returnTo")
-  );
-  if (fromQuery) return fromQuery;
-
-  const referer = request.headers.get("referer");
-  if (referer) {
-    const fromReferer = validateReturnTo(referer);
-    if (fromReferer) return fromReferer;
-  }
-
-  const proto = getProtocol();
-  const root = getRootDomain();
-  return `${proto}://${eventSlug}.${root}/`;
-}

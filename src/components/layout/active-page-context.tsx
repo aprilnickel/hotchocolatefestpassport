@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 type ActivePage = {
-  slug: 'home' | 'drinks' | 'vendors' | 'wishlist' | 'journal' | 'about' | 'not-found';
+  slug: 'home' | 'drinks' | 'vendors' | 'wishlist' | 'journal' | 'about' | 'sign-in' | 'not-found';
   title: string;
   headerTitle: string;
 };
@@ -16,6 +16,7 @@ const pageMap: Record<string, ActivePage> = {
   wishlist: { slug: 'wishlist', title: 'Wishlist', headerTitle: 'My Wishlist' },
   journal: { slug: 'journal', title: 'Journal', headerTitle: 'My Journal' },
   about: { slug: 'about', title: 'About', headerTitle: 'About' },
+  signIn: { slug: 'sign-in', title: 'Sign In', headerTitle: 'Sign In' },
   notFound: { slug: 'not-found', title: 'Not Found', headerTitle: 'Not Found' },
 };
 
@@ -41,6 +42,8 @@ export function ActivePageProvider({ children }: { children: React.ReactNode }) 
       setActivePage(pageMap.wishlist);
     } else if (pathname === "/journal") {
       setActivePage(pageMap.journal);
+    } else if (pathname.startsWith("/sign-in")) {
+      setActivePage(pageMap.signIn);
     } else if (pathname === "/about") {
       setActivePage(pageMap.about);
     } else {
