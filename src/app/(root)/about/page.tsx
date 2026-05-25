@@ -3,7 +3,7 @@ import { PlatformAboutSection } from "@/components/about/platform-about-section"
 export const metadata = {
   title: "About | Sip Fest Passport",
   description:
-    "About the app, the Vancouver Hot Chocolate Festival, and the app creator.",
+    "Learn more about the Sip Fest Passport app and its roots serving the Vancouver Hot Chocolate Festival.",
 };
 
 export default function AboutPage() {

@@ -19,16 +19,25 @@ const workSans = Work_Sans({
   variable:'--font-sans',
 })
 
-export const metadata: Metadata = {
-  title: "Sip Fest Passport",
-  description: "Your companion for the Vancouver Hot Chocolate Festival",
-};
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
 };
+
+type Props = { params: Promise<{ event: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { event: slug } = await params;
+  const event = await getCachedEventBySlug(slug);
+  if (!event) notFound();
+  return {
+    title: `${event.name} | Sip Fest Passport`,
+    description:
+      event.description ??
+      `Your companion app for ${event.name}. Browse vendors & drinks, create your wishlist, and keep a journal.`,
+  };
+}
 
 export default async function EventSegmentRootLayout({
   children,
