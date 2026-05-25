@@ -11,7 +11,7 @@
  *
  * Optional: --event-name, --event-starts-on (YYYY-MM-DD), --event-ends-on (YYYY-MM-DD) when creating a new event.
  */
-import "dotenv/config";
+import "../../envConfig.ts";
 import * as fs from "fs/promises";
 import { randomUUID } from "crypto";
 import { db } from "@/db";
@@ -251,7 +251,7 @@ async function main() {
     const drinkNameSlugified = slugify(drink.name);
     const baseSlug = drink.id ? `${drink.id}-${drinkNameSlugified}` : drinkNameSlugified;
     const slug = uniqueSlug(baseSlug, "drink", drinkSlugUsed);
-    
+
     drinkRows.push({
       id: randomUUID(),
       eventId: event.id,

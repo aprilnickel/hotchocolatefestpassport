@@ -4,7 +4,7 @@
  * Requires DATABASE_URL. Run db:push or migrations first.
  * Seeds under event slug `yvrhcf2026` (creates the event row if missing).
  */
-import "dotenv/config";
+import "../../envConfig.ts";
 import { db } from "@/db";
 import {
   drinks,
@@ -15,8 +15,8 @@ import {
 } from "@/db/schema";
 import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
+import { getArgValue } from "@/lib/utils";
 
-const DEFAULT_EVENT_SLUG = "yvrhcf2026";
 const DEFAULT_EVENT_NAME = "Vancouver Hot Chocolate Fest 2026";
 
 const placeholderVendors = [
@@ -97,16 +97,16 @@ const placeholderDrinks = [
   },
 ];
 
-async function ensureSeedEvent() {
+async function ensureSeedEvent(eventSlug: string, eventName: string) {
   let row = await db.query.events.findFirst({
-    where: eq(events.slug, DEFAULT_EVENT_SLUG),
+    where: eq(events.slug, eventSlug),
   });
   if (row) return row;
   const id = randomUUID();
   await db.insert(events).values({
     id,
-    slug: DEFAULT_EVENT_SLUG,
-    name: DEFAULT_EVENT_NAME,
+    slug: eventSlug,
+    name: eventName,
     description: null,
     aboutHtml: null,
     startsOn: null,
@@ -114,7 +114,7 @@ async function ensureSeedEvent() {
     status: "published",
   });
   row = await db.query.events.findFirst({
-    where: eq(events.slug, DEFAULT_EVENT_SLUG),
+    where: eq(events.slug, eventSlug),
   });
   if (!row) throw new Error("Failed to create seed event");
   return row;
@@ -125,7 +125,14 @@ async function seed() {
     throw new Error("DATABASE_URL is not set");
   }
 
-  const eventRow = await ensureSeedEvent();
+  const eventSlug = getArgValue("--event-slug");
+  if (!eventSlug) {
+    throw new Error("Missing required --event-slug (e.g. yvrhcf2026).");
+  }
+  
+  const eventName = getArgValue("--event-name") ?? DEFAULT_EVENT_NAME;
+
+  const eventRow = await ensureSeedEvent(eventSlug, eventName);
 
   const existing = await db
     .select()
@@ -199,6 +206,7 @@ async function seed() {
   await db.insert(drinks).values(drinkRows);
 
   console.log("Seed complete.");
+  process.exit(0);
 }
 
 seed().catch((e) => {

@@ -917,6 +917,7 @@ async function main() {
 
   console.log(`Saved ${data.vendors.length} vendors and ${data.drinks.length} drinks`);
   console.log(`Output: ${outputPath}`);
+  process.exit(0);
 }
 
 main().catch((err) => {
