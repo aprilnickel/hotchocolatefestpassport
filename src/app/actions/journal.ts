@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -8,6 +7,8 @@ import { journalEntries, drinks } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { randomUUID } from "crypto";
+import { getEventFromHeaders } from "@/lib/current-event";
+import { revalidateEventPaths } from "@/lib/revalidate-event-paths";
 
 const drinkIdSchema = z.string().min(1, "Drink ID is required").max(100);
 
@@ -22,12 +23,24 @@ export async function addToJournal(drinkId: string) {
     return { success: false, error: "Sign in to add drinks to your journal" };
   }
 
+  const event = await getEventFromHeaders();
+  if (!event) {
+    return {
+      success: false,
+      error: "Open this page from an event site to use your journal.",
+    };
+  }
+
   const [existing] = await db
-    .select()
+    .select({
+      id: drinks.id,
+      eventId: drinks.eventId,
+      slug: drinks.slug,
+    })
     .from(drinks)
     .where(eq(drinks.id, parsed.data))
     .limit(1);
-  if (!existing) {
+  if (!existing || existing.eventId !== event.id) {
     return { success: false, error: "Drink not found" };
   }
 
@@ -38,12 +51,11 @@ export async function addToJournal(drinkId: string) {
       userId: session.user.id,
       drinkId: parsed.data,
     })
-    .onConflictDoNothing({ target: [journalEntries.userId, journalEntries.drinkId] });
+    .onConflictDoNothing({
+      target: [journalEntries.userId, journalEntries.drinkId],
+    });
 
-  revalidatePath("/drinks");
-  revalidatePath("/drinks/[slug]", "page");
-  revalidatePath("/wishlist");
-  revalidatePath("/journal");
+  revalidateEventPaths(event.slug, existing.slug);
   return { success: true };
 }
 
@@ -55,15 +67,30 @@ export async function removeFromJournal(drinkId: string) {
   }
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) {
-    return { success: false, error: "Sign in to remove drinks from your journal" };
+    return {
+      success: false,
+      error: "Sign in to remove drinks from your journal",
+    };
+  }
+
+  const event = await getEventFromHeaders();
+  if (!event) {
+    return {
+      success: false,
+      error: "Open this page from an event site to use your journal.",
+    };
   }
 
   const [existing] = await db
-    .select()
+    .select({
+      id: drinks.id,
+      eventId: drinks.eventId,
+      slug: drinks.slug,
+    })
     .from(drinks)
     .where(eq(drinks.id, parsed.data))
     .limit(1);
-  if (!existing) {
+  if (!existing || existing.eventId !== event.id) {
     return { success: false, error: "Drink not found" };
   }
 
@@ -76,10 +103,7 @@ export async function removeFromJournal(drinkId: string) {
       )
     );
 
-  revalidatePath("/drinks");
-  revalidatePath("/drinks/[slug]", "page");
-  revalidatePath("/wishlist");
-  revalidatePath("/journal");
+  revalidateEventPaths(event.slug, existing.slug);
   return { success: true };
 }
 
@@ -103,6 +127,27 @@ export async function updateJournalDate(drinkId: string, journaledAt: string) {
     return { success: false, error: "Sign in to update journal entries" };
   }
 
+  const event = await getEventFromHeaders();
+  if (!event) {
+    return {
+      success: false,
+      error: "Open this page from an event site to use your journal.",
+    };
+  }
+
+  const [drinkRow] = await db
+    .select({
+      id: drinks.id,
+      eventId: drinks.eventId,
+      slug: drinks.slug,
+    })
+    .from(drinks)
+    .where(eq(drinks.id, drinkParsed.data))
+    .limit(1);
+  if (!drinkRow || drinkRow.eventId !== event.id) {
+    return { success: false, error: "Drink not found" };
+  }
+
   const date = new Date(dateParsed.data + "T12:00:00.000Z");
 
   await db
@@ -115,8 +160,6 @@ export async function updateJournalDate(drinkId: string, journaledAt: string) {
       )
     );
 
-  revalidatePath("/journal");
-  revalidatePath("/drinks");
-  revalidatePath("/drinks/[slug]", "page");
+  revalidateEventPaths(event.slug, drinkRow.slug);
   return { success: true };
 }

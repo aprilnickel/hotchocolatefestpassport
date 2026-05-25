@@ -2,19 +2,28 @@
  * Import vendors and drinks from scraped Hot Chocolate Festival JSON into Postgres.
  *
  * Run:
- *   pnpm exec tsx src/scripts/import-festival-data.ts --force --file path/to/data.json
+ *   pnpm exec tsx src/scripts/import-festival-data.ts --force --event-slug yvrhcf2026 --file path/to/data.json
  *
  * Example input file: data/hotchocolatefest-vendors-and-drinks-scraped-20260324.json
  *
- * Requires DATABASE_URL. This deletes all rows in `vendors` (cascades to drinks, wishlist, journal,
- * vendor_locations, vendor_urls) when --force is passed, then inserts from the JSON file.
+ * Requires DATABASE_URL. This script will delete vendors (and cascaded drinks, etc.) for the given
+ * event when --force is passed, then insert the new data from the JSON file.
+ *
+ * Optional: --event-name, --event-starts-on (YYYY-MM-DD), --event-ends-on (YYYY-MM-DD) when creating a new event.
  */
 import "dotenv/config";
 import * as fs from "fs/promises";
 import { randomUUID } from "crypto";
 import { db } from "@/db";
-import { drinks, vendorLocations, vendorUrls, vendors } from "@/db/schema";
+import {
+  drinks,
+  events,
+  vendorLocations,
+  vendorUrls,
+  vendors,
+} from "@/db/schema";
 import { slugify, uniqueSlug, getArgValue, htmlToPlainText } from "@/lib/utils";
+import { eq } from "drizzle-orm";
 
 type DietaryOption = "vegan" | "gluten-free" | "dairy-free";
 
@@ -88,15 +97,47 @@ function inferVendorUrlType(rawUrl: string): VendorUrlType | null {
   }
 }
 
+async function resolveEventForImport(eventSlug: string) {
+  let event = await db.query.events.findFirst({
+    where: eq(events.slug, eventSlug),
+  });
+  if (event) return event;
+
+  const name = getArgValue("--event-name") ?? eventSlug;
+  const startsOn = getArgValue("--event-starts-on") ?? null;
+  const endsOn = getArgValue("--event-ends-on") ?? null;
+  const id = randomUUID();
+  await db.insert(events).values({
+    id,
+    slug: eventSlug,
+    name,
+    description: null,
+    aboutHtml: null,
+    startsOn,
+    endsOn,
+    status: "published",
+  });
+  event = await db.query.events.findFirst({
+    where: eq(events.slug, eventSlug),
+  });
+  if (!event) throw new Error(`Failed to create event: ${eventSlug}`);
+  return event;
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not set");
   }
 
+  const eventSlug = getArgValue("--event-slug");
+  if (!eventSlug) {
+    throw new Error("Missing required --event-slug (e.g. yvrhcf2026).");
+  }
+
   const force = process.argv.includes("--force");
   if (!force) {
     console.error(
-      "Refusing to run without --force (this replaces all vendors and drinks, and cascades wishlist/journal rows tied to those drinks)."
+      "Refusing to run without --force (this replaces vendors/drinks for the event and cascades wishlist/journal rows tied to those drinks)."
     );
     process.exit(1);
   }
@@ -124,8 +165,10 @@ async function main() {
     );
   }
 
-  console.log(`Deleting existing vendors (cascade)…`);
-  await db.delete(vendors);
+  const event = await resolveEventForImport(eventSlug);
+
+  console.log(`Deleting existing vendors for event ${event.slug}…`);
+  await db.delete(vendors).where(eq(vendors.eventId, event.id));
 
   const slugUsed = new Set<string>();
   const vendorRows: (typeof vendors.$inferInsert)[] = [];
@@ -141,6 +184,7 @@ async function main() {
 
     vendorRows.push({
       id,
+      eventId: event.id,
       name: vendor.name,
       slug,
       description,
@@ -210,6 +254,7 @@ async function main() {
     
     drinkRows.push({
       id: randomUUID(),
+      eventId: event.id,
       externalId: drink.id,
       vendorId,
       name: drink.name,

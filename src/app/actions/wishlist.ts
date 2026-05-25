@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -8,6 +7,8 @@ import { wishlistItems, drinks } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { randomUUID } from "crypto";
+import { getEventFromHeaders } from "@/lib/current-event";
+import { revalidateEventPaths } from "@/lib/revalidate-event-paths";
 
 const drinkIdSchema = z.string().min(1, "Drink ID is required").max(100);
 
@@ -22,12 +23,24 @@ export async function addToWishlist(drinkId: string) {
     return { success: false, error: "Sign in to add drink to wishlist" };
   }
 
+  const event = await getEventFromHeaders();
+  if (!event) {
+    return {
+      success: false,
+      error: "Open this page from an event site to use your wishlist.",
+    };
+  }
+
   const [existing] = await db
-    .select()
+    .select({
+      id: drinks.id,
+      eventId: drinks.eventId,
+      slug: drinks.slug,
+    })
     .from(drinks)
     .where(eq(drinks.id, parsed.data))
     .limit(1);
-  if (!existing) {
+  if (!existing || existing.eventId !== event.id) {
     return { success: false, error: "Drink not found" };
   }
 
@@ -38,12 +51,11 @@ export async function addToWishlist(drinkId: string) {
       userId: session.user.id,
       drinkId: parsed.data,
     })
-    .onConflictDoNothing({ target: [wishlistItems.userId, wishlistItems.drinkId] });
+    .onConflictDoNothing({
+      target: [wishlistItems.userId, wishlistItems.drinkId],
+    });
 
-  revalidatePath("/drinks");
-  revalidatePath("/drinks/[slug]", "page");
-  revalidatePath("/wishlist");
-  revalidatePath("/journal");
+  revalidateEventPaths(event.slug, existing.slug);
   return { success: true };
 }
 
@@ -58,12 +70,24 @@ export async function removeFromWishlist(drinkId: string) {
     return { success: false, error: "Sign in to remove drink from wishlist" };
   }
 
+  const event = await getEventFromHeaders();
+  if (!event) {
+    return {
+      success: false,
+      error: "Open this page from an event site to use your wishlist.",
+    };
+  }
+
   const [existing] = await db
-    .select()
+    .select({
+      id: drinks.id,
+      eventId: drinks.eventId,
+      slug: drinks.slug,
+    })
     .from(drinks)
     .where(eq(drinks.id, parsed.data))
     .limit(1);
-  if (!existing) {
+  if (!existing || existing.eventId !== event.id) {
     return { success: false, error: "Drink not found" };
   }
 
@@ -76,9 +100,6 @@ export async function removeFromWishlist(drinkId: string) {
       )
     );
 
-  revalidatePath("/drinks");
-  revalidatePath("/drinks/[slug]", "page");
-  revalidatePath("/wishlist");
-  revalidatePath("/journal");
+  revalidateEventPaths(event.slug, existing.slug);
   return { success: true };
 }

@@ -2,11 +2,22 @@
  * Seed vendors and drinks for the Hot Chocolate Festival.
  * Run: pnpm run db:seed
  * Requires DATABASE_URL. Run db:push or migrations first.
+ * Seeds under event slug `yvrhcf2026` (creates the event row if missing).
  */
 import "dotenv/config";
 import { db } from "@/db";
-import { drinks, vendorLocations, vendorUrls, vendors } from "@/db/schema";
+import {
+  drinks,
+  events,
+  vendorLocations,
+  vendorUrls,
+  vendors,
+} from "@/db/schema";
 import { randomUUID } from "crypto";
+import { eq } from "drizzle-orm";
+
+const DEFAULT_EVENT_SLUG = "yvrhcf2026";
+const DEFAULT_EVENT_NAME = "Vancouver Hot Chocolate Fest 2026";
 
 const placeholderVendors = [
   {
@@ -86,14 +97,43 @@ const placeholderDrinks = [
   },
 ];
 
+async function ensureSeedEvent() {
+  let row = await db.query.events.findFirst({
+    where: eq(events.slug, DEFAULT_EVENT_SLUG),
+  });
+  if (row) return row;
+  const id = randomUUID();
+  await db.insert(events).values({
+    id,
+    slug: DEFAULT_EVENT_SLUG,
+    name: DEFAULT_EVENT_NAME,
+    description: null,
+    aboutHtml: null,
+    startsOn: null,
+    endsOn: null,
+    status: "published",
+  });
+  row = await db.query.events.findFirst({
+    where: eq(events.slug, DEFAULT_EVENT_SLUG),
+  });
+  if (!row) throw new Error("Failed to create seed event");
+  return row;
+}
+
 async function seed() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not set");
   }
 
-  const existing = await db.select().from(vendors).limit(1);
+  const eventRow = await ensureSeedEvent();
+
+  const existing = await db
+    .select()
+    .from(vendors)
+    .where(eq(vendors.eventId, eventRow.id))
+    .limit(1);
   if (existing.length > 0) {
-    console.log("Vendors already seeded. Skip or clear tables to re-seed.");
+    console.log("Vendors already seeded for this event. Skip or clear tables to re-seed.");
     return;
   }
 
@@ -101,6 +141,7 @@ async function seed() {
   for (const v of placeholderVendors) {
     await db.insert(vendors).values({
       id: v.id,
+      eventId: eventRow.id,
       name: v.name,
       slug: v.slug,
       description: null,
@@ -129,7 +170,10 @@ async function seed() {
     });
   }
 
-  const vendorList = await db.select().from(vendors);
+  const vendorList = await db
+    .select()
+    .from(vendors)
+    .where(eq(vendors.eventId, eventRow.id));
   const slugToId = Object.fromEntries(vendorList.map((v) => [v.slug, v.id]));
 
   const drinkRows = placeholderDrinks.map((d) => {
@@ -137,6 +181,7 @@ async function seed() {
     if (!vendorId) throw new Error(`Vendor not found: ${d.vendorSlug}`);
     return {
       id: randomUUID(),
+      eventId: eventRow.id,
       externalId: null,
       vendorId,
       name: d.name,

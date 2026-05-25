@@ -20,10 +20,13 @@ For a real festival year, use the scraper to produce JSON from the official site
    - Network access is required; the run may take a while because of HTTP and optional geocoding/cache behaviour documented in the script.
 
 2. **Import** (`src/scripts/import-festival-data.ts`)
-   - Reads that JSON file and inserts rows into `vendors`, `vendor_locations`, `vendor_urls`, and `drinks` (matching the current Drizzle schema).
-   - Requires `DATABASE_URL`. With **`--force`**, it **deletes all vendors first** (cascades to drinks, wishlist entries for those drinks, journal entries, vendor locations, and vendor URLs)—plan accordingly.
-   - Run: `pnpm run db:import -- --force --file path/to/your-scraped.json`
-   - Example: `pnpm run db:import -- --force --file data/hotchocolatefest-vendors-and-drinks-scraped-20260324.json`
+   - Reads that JSON file and inserts rows into `vendors`, `vendor_locations`, `vendor_urls`, and `drinks` for a single **event** (see `events` table and `event_id` on vendors/drinks).
+   - Requires `DATABASE_URL`. With **`--force`**, it **deletes vendors (cascades to drinks, wishlist entries for those drinks,
+     journal entries, vendor locations, and vendor URLs) for that event only**—other events are unchanged.
+   - **Requires `--event-slug`** (subdomain key), e.g. `yvrhcf2026`.
+   - Run: `pnpm run db:import -- --force --event-slug yvrhcf2026 --file path/to/your-scraped.json`
+   - Example: `pnpm run db:import -- --force --event-slug yvrhcf2026 --file data/hotchocolatefest-vendors-and-drinks-scraped-20260324.json`
+   - If the event row does not exist, you can create it first with `pnpm exec tsx src/scripts/create-event.ts --slug ... --name ...`, or pass optional `--event-name`, `--event-starts-on`, `--event-ends-on` on import to create it.
 
 Together, **scrape → save JSON → migrate DB if needed → import with `--force --file`** is the supported path for refreshing production-style data. You can also obtain JSON by other means and import it as long as it matches the shape the importer expects (see `src/scripts/import-festival-data.ts` and the scraper’s output types).
 
@@ -31,7 +34,7 @@ Together, **scrape → save JSON → migrate DB if needed → import with `--for
 
 1. **Option A – Scrape and import (recommended for full festival data)**
    - Run `pnpm run data:scrape` (optionally with `--output`) to write a new JSON file.
-   - Run `pnpm run db:import -- --force --file path/to/that.json` with `DATABASE_URL` set.
+   - Run `pnpm run db:import -- --force --event-slug yvrhcf2027 --file path/to/that.json` with `DATABASE_URL` set (adjust slug to your event).
 
 2. **Option B – Replace seed data only**
    - Update `src/scripts/seed.ts`: change the `placeholderVendors` and `placeholderDrinks` arrays with the new year’s minimal demo data.
@@ -42,7 +45,7 @@ Together, **scrape → save JSON → migrate DB if needed → import with `--for
 
 **User data (wishlist / journal)**
 
-- Wishlist and journal rows are per user. Import with `--force` removes all vendors (and cascaded drinks, locations, URLs, and wishlist/journal rows tied to those drinks). The seed script only adds data when no vendors exist; it does not delete user rows by itself, but clearing tables or re-importing can cascade deletes as above.
+- Wishlist and journal rows are per user. Import with `--force` removes vendors for **that event** (and cascaded drinks, locations, URLs, and wishlist/journal rows tied to those drinks). Other events are not touched. The seed script only adds data when no vendors exist; it does not delete user rows by itself, but clearing tables or re-importing can cascade deletes as above.
 
 ## Data as of
 

@@ -1,13 +1,13 @@
 # ☕ Sip Fest Passport
 
-Companion web app for the Vancouver Hot Chocolate Festival. Browse drinks, maintain a wishlist, and maintain a journal of drinks you've tried.
+Companion web app for your local hot chocolate festival, or other ‘sips’ or ‘eats’ events!
 
-As a long-time enjoyer of Vancouver's Hot Chocolate Festival,
+What started as a companion app for Vancouver's Hot Chocolate Festival is now available as a multi-tenant app.
+
+Browse festival vendors & drinks, maintain a wishlist, and maintain a journal of drinks you've tried.
 
 ## 🌱 Upcoming Features
 
-- sign in with Apple
-- support for multiple "sip fest" events (multi-tenant)
 - search & filter drinks
 - add a note to your journal entry
 - and more!

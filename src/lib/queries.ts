@@ -1,4 +1,4 @@
-import { eq, asc, desc, inArray } from "drizzle-orm";
+import { eq, asc, desc, inArray, and } from "drizzle-orm";
 import { db } from "@/db";
 import {
   drinks,
@@ -7,6 +7,7 @@ import {
   vendorLocations,
   vendorUrls,
   journalEntries,
+  events,
 } from "@/db/schema";
 import { cache } from "react";
 
@@ -57,6 +58,27 @@ export type Vendor = {
   drinks: Drink[];
 };
 
+export type EventRow = typeof events.$inferSelect;
+
+export async function getPublishedEvents(): Promise<EventRow[]> {
+  return db.query.events.findMany({
+    where: eq(events.status, "published"),
+    orderBy: [asc(events.startsOn), asc(events.name)],
+  });
+}
+
+export async function getPublicEventBySlug(
+  slug: string
+): Promise<EventRow | null> {
+  const row = await db.query.events.findFirst({
+    where: and(eq(events.slug, slug), eq(events.status, "published")),
+  });
+  return row ?? null;
+}
+
+/** @alias getPublicEventBySlug */
+export const getEventBySlug = getPublicEventBySlug;
+
 async function getVendorLocationsByVendorIds(vendorIds: string[]) {
   return db
     .select({
@@ -68,7 +90,9 @@ async function getVendorLocationsByVendorIds(vendorIds: string[]) {
     .orderBy(asc(vendorLocations.vendorId));
 }
 
-async function getNeighbourhoodsByVendorIds(vendorIds: string[]): Promise<Map<string, string[]>> {
+async function getNeighbourhoodsByVendorIds(
+  vendorIds: string[]
+): Promise<Map<string, string[]>> {
   const neighbourhoodsByVendor = new Map<string, string[]>();
 
   if (vendorIds.length > 0) {
@@ -85,8 +109,11 @@ async function getNeighbourhoodsByVendorIds(vendorIds: string[]): Promise<Map<st
   return neighbourhoodsByVendor;
 }
 
-export async function getDrinksWithVendors(): Promise<DrinkWithVendor[]> {
+export async function getDrinksWithVendors(
+  eventId: string
+): Promise<DrinkWithVendor[]> {
   const rows = await db.query.drinks.findMany({
+    where: eq(drinks.eventId, eventId),
     columns: {
       id: true,
       externalId: true,
@@ -96,6 +123,7 @@ export async function getDrinksWithVendors(): Promise<DrinkWithVendor[]> {
       slug: true,
       sortOrder: true,
       vendorId: true,
+      eventId: true,
     },
     with: {
       vendor: {
@@ -103,6 +131,7 @@ export async function getDrinksWithVendors(): Promise<DrinkWithVendor[]> {
           id: true,
           name: true,
           slug: true,
+          eventId: true,
         },
         with: {
           vendorLocations: {
@@ -119,15 +148,16 @@ export async function getDrinksWithVendors(): Promise<DrinkWithVendor[]> {
   return rows as DrinkWithVendor[];
 }
 
-export const getDrinkBySlug = cache(async (slug: string) => {
+export const getDrinkBySlug = cache(async (slug: string, eventId: string) => {
   const row = await db.query.drinks.findFirst({
-    where: eq(drinks.slug, slug),
+    where: and(eq(drinks.slug, slug), eq(drinks.eventId, eventId)),
     with: {
       vendor: {
         columns: {
           id: true,
           name: true,
           slug: true,
+          eventId: true,
         },
         with: {
           vendorLocations: {
@@ -143,16 +173,17 @@ export const getDrinkBySlug = cache(async (slug: string) => {
   return row ?? null;
 });
 
-export const getVendorBySlug = cache(async (slug: string) => {
+export const getVendorBySlug = cache(async (slug: string, eventId: string) => {
   const row = await db.query.vendors.findFirst({
-    where: eq(vendors.slug, slug),
+    where: and(eq(vendors.slug, slug), eq(vendors.eventId, eventId)),
   });
 
   return row ?? null;
 });
 
-export async function getAllVendors(): Promise<Vendor[]> {
+export async function getAllVendors(eventId: string): Promise<Vendor[]> {
   const rows = await db.query.vendors.findMany({
+    where: eq(vendors.eventId, eventId),
     columns: {
       id: true,
       name: true,
@@ -186,7 +217,9 @@ export async function getAllVendors(): Promise<Vendor[]> {
         ...new Set(
           vendor.vendorLocations
             .map((location) => location.neighbourhood?.trim())
-            .filter((neighbourhood): neighbourhood is string => Boolean(neighbourhood))
+            .filter((neighbourhood): neighbourhood is string =>
+              Boolean(neighbourhood)
+            )
         ),
       ],
       drinks: [...(vendor.drinks as Drink[])].sort((a, b) =>
@@ -214,24 +247,33 @@ export async function getVendorUrls(vendorId: string) {
     .orderBy(asc(vendorUrls.createdAt));
 }
 
-export async function getDrinksByVendorId(vendorId: string) {
+export async function getDrinksByVendorId(vendorId: string, eventId: string) {
   return db
     .select()
     .from(drinks)
-    .where(eq(drinks.vendorId, vendorId))
+    .where(and(eq(drinks.vendorId, vendorId), eq(drinks.eventId, eventId)))
     .orderBy(asc(drinks.sortOrder), asc(drinks.name));
 }
 
-/** Returns set of drink IDs that the user has in their wishlist. */
-export async function getWishlistDrinkIds(userId: string): Promise<Set<string>> {
+/** Returns set of drink IDs that the user has in their wishlist, filtered by event. */
+export async function getWishlistDrinkIds(
+  userId: string,
+  eventId: string
+): Promise<Set<string>> {
   const rows = await db
     .select({ drinkId: wishlistItems.drinkId })
     .from(wishlistItems)
-    .where(eq(wishlistItems.userId, userId));
+    .innerJoin(drinks, eq(wishlistItems.drinkId, drinks.id))
+    .where(
+      and(eq(wishlistItems.userId, userId), eq(drinks.eventId, eventId))
+    );
   return new Set(rows.map((r) => r.drinkId));
 }
 
-export async function getWishlistItemsByUser(userId: string) {
+export async function getWishlistItemsByUser(
+  userId: string,
+  eventId: string
+) {
   const rows = await db
     .select({
       id: wishlistItems.id,
@@ -247,9 +289,11 @@ export async function getWishlistItemsByUser(userId: string) {
     .from(wishlistItems)
     .innerJoin(drinks, eq(wishlistItems.drinkId, drinks.id))
     .innerJoin(vendors, eq(drinks.vendorId, vendors.id))
-    .where(eq(wishlistItems.userId, userId))
+    .where(
+      and(eq(wishlistItems.userId, userId), eq(drinks.eventId, eventId))
+    )
     .orderBy(asc(drinks.name));
-  
+
   const vendorIds = [...new Set(rows.map((r) => r.vendorId))];
   const neighbourhoodsByVendor = await getNeighbourhoodsByVendorIds(vendorIds);
 
@@ -259,7 +303,10 @@ export async function getWishlistItemsByUser(userId: string) {
   }));
 }
 
-export async function getJournalEntriesByUser(userId: string) {
+export async function getJournalEntriesByUser(
+  userId: string,
+  eventId: string
+) {
   const rows = await db
     .select({
       id: journalEntries.id,
@@ -276,9 +323,9 @@ export async function getJournalEntriesByUser(userId: string) {
     .from(journalEntries)
     .innerJoin(drinks, eq(journalEntries.drinkId, drinks.id))
     .innerJoin(vendors, eq(drinks.vendorId, vendors.id))
-    .where(eq(journalEntries.userId, userId))
+    .where(and(eq(journalEntries.userId, userId), eq(drinks.eventId, eventId)))
     .orderBy(desc(journalEntries.journaledAt));
-  
+
   const vendorIds = [...new Set(rows.map((r) => r.vendorId))];
   const neighbourhoodsByVendor = await getNeighbourhoodsByVendorIds(vendorIds);
 
