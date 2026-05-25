@@ -26,15 +26,19 @@ export default async function EventAboutPage({ params }: Props) {
     <main className="mx-auto max-w-4xl px-4 py-6">
       <h1 className="mb-2 hidden text-2xl font-bold md:block">About</h1>
 
-      {event.aboutHtml && (
-        <section className="mb-8">
-          <h2 className="mb-2 text-lg font-semibold text-burgundy">About {event.name}</h2>
+      <section className="mb-8">
+        <h2 className="mb-2 text-lg font-semibold text-burgundy">About {event.name}</h2>
+
+        {event.aboutHtml && (
           <div
-            className="[&_p+p]:mt-2 text-burgundy/90"
+            className="[&_p+p]:mt-2 mb-2 text-burgundy/90"
             dangerouslySetInnerHTML={{ __html: event.aboutHtml }}
           />
+        )}
+
+        {event.websiteUrl && (
           <a
-            href="https://hotchocolatefest.com/"
+            href={event.websiteUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium underline hover:no-underline inline-link"
@@ -57,8 +61,8 @@ export default async function EventAboutPage({ params }: Props) {
               </svg>
             </span>
           </a>
-        </section>
-      )}
+        )}
+      </section>
 
       <PlatformAboutSection />
     </main>

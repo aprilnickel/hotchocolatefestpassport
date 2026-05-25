@@ -71,6 +71,13 @@
       "when": 1742842100000,
       "tag": "0009_remove_vendors_slug_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1742842200000,
+      "tag": "0010_events_website_url",
+      "breakpoints": true
     }
   ]
 }

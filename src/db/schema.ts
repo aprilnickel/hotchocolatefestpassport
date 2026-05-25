@@ -45,6 +45,7 @@ export const events = pgTable("events", {
   startsOn: date("starts_on", { mode: "string" }),
   endsOn: date("ends_on", { mode: "string" }),
   status: eventStatusEnum("status").default("published").notNull(),
+  websiteUrl: text("website_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
