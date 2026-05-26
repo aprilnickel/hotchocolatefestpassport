@@ -1,18 +1,9 @@
 "use client";
 
-import { authClient } from "@/lib/auth-client";
-import Link from "next/link";
-import { AboutIcon } from "@/components/icons/about-icon";
-import { LightbulbIcon } from "@/components/icons/lightbulb-icon";
-import { BugIcon } from "@/components/icons/bug-icon";
-import { SignInIcon } from "@/components/icons/sign-in-icon";
-import { SignOutIcon } from "@/components/icons/sign-out-icon";
 import { useMoreMenu } from "./more-menu-context";
 
-export function MoreMenuPanel() {
+export function MoreMenuPanel({ children }: { children: React.ReactNode }) {
   const menu = useMoreMenu();
-  const { data: session } = authClient.useSession();
-
   if (!menu) return null;
 
   const { open, setOpen } = menu;
@@ -51,54 +42,7 @@ export function MoreMenuPanel() {
         </div>
         <div className="flex flex-1 flex-col px-4 pb-6 pt-2">
           <nav>
-            <ul className="flex flex-col gap-1">
-              <li>
-                <Link href="/about" className="more-menu-btn" onClick={close}>
-                  <AboutIcon />
-                  About
-                </Link>
-              </li>
-              <li>
-                <button type="button" className="more-menu-btn posthog-feedback-btn-feature-request">
-                  <LightbulbIcon />
-                  Request a feature
-                </button>
-              </li>
-              <li>
-                <button type="button" className="more-menu-btn posthog-feedback-btn-bug-report">
-                  <BugIcon />
-                  Report a bug
-                </button>
-              </li>
-              {session ? (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      close();
-                      authClient.signOut({
-                        fetchOptions: {
-                          onSuccess: () => {
-                            window.location.href = "/";
-                          },
-                        },
-                      });
-                    }}
-                    className="more-menu-btn"
-                  >
-                    <SignOutIcon />
-                    Sign Out
-                  </button>
-                </li>
-              ) : (
-                <li>
-                  <Link href="/sign-in" className="more-menu-btn" onClick={close}>
-                    <SignInIcon />
-                    Sign In
-                  </Link>
-                </li>
-              )}
-            </ul>
+            <ul className="flex flex-col gap-1">{children}</ul>
           </nav>
           <footer className="mt-auto pt-6 text-center text-sm text-cream/80">
             <a href="https://aprildawne.com/" target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] min-w-[44px] size-10 items-center rounded-sm gap-2 px-4 w-full justify-center hover:bg-cream hover:text-burgundy">

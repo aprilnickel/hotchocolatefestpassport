@@ -2,6 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Work_Sans } from 'next/font/google';
 import "../globals.css";
 import { cn } from "@/lib/utils";
+import { MoreMenuProvider } from "@/components/layout/more-menu-context";
+import { MoreMenuPanel } from "@/components/layout/more-menu-panel";
+import { RootMoreMenuPanelLinks } from "./root-more-menu-panel-links";
+import { AppWrapper } from "@/components/layout/app-wrapper";
+import { Header } from "@/components/layout/header";
+import { RootHeader } from "./root-header";
+import { RootFooter } from "./root-footer";
 
 const workSans = Work_Sans({
   subsets: ['latin'],
@@ -28,7 +35,18 @@ export default function RootLayout({
   return (
     <html lang="en" className={cn("font-sans", workSans.variable)}>
       <body className={`antialiased bg-cream text-burgundy ${workSans.className}`}>
-        <main className="pb-20 md:pb-0">{children}</main>
+        <MoreMenuProvider>
+          <MoreMenuPanel>
+            <RootMoreMenuPanelLinks />
+          </MoreMenuPanel>
+          <AppWrapper className="flex flex-col min-h-dvh">
+            <Header>
+              <RootHeader />
+            </Header>
+            <main className="flex-1">{children}</main>
+            <RootFooter />
+          </AppWrapper>
+        </MoreMenuProvider>
       </body>
     </html>
   );

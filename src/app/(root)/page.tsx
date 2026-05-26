@@ -15,7 +15,7 @@ export default async function HomePage() {
     (process.env.NODE_ENV === "production" ? "https" : "http");
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-bold">Sip Fest Passport</h1>
       <p className="mt-2">
         Pick a festival to browse drinks and vendors, track your wishlist, and
@@ -50,6 +50,6 @@ export default async function HomePage() {
           })}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

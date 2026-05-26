@@ -2,9 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Toaster } from "sonner";
 import { Header } from "@/components/layout/header";
+import { MobileHeaderTitle } from "@/components/layout/mobile-header-title";
+import { DesktopHeaderTitle } from "@/components/layout/desktop-header-title";
+import { DesktopNavbar } from "@/components/layout/desktop-navbar";
 import { MobileNavbarSlideWrapper } from "@/components/layout/mobile-navbar-slide-wrapper";
 import { MoreMenuProvider } from "@/components/layout/more-menu-context";
 import { MoreMenuPanel } from "@/components/layout/more-menu-panel";
+import { MoreMenuPanelLinks } from "@/components/layout/more-menu-panel-links";
 import { AppWrapper } from "@/components/layout/app-wrapper";
 import { Work_Sans } from 'next/font/google';
 import "../../globals.css";
@@ -56,9 +60,15 @@ export default async function EventSegmentRootLayout({
         <ActivePageProvider>
           <CurrentEventProvider value={event}>
             <MoreMenuProvider>
-              <MoreMenuPanel />
+              <MoreMenuPanel>
+                <MoreMenuPanelLinks />
+              </MoreMenuPanel>
               <AppWrapper>
-                <Header />
+                <Header>
+                  <MobileHeaderTitle />
+                  <DesktopHeaderTitle />
+                  <DesktopNavbar />
+                </Header>
                 <main className="pb-20 md:pb-0">{children}</main>
               </AppWrapper>
               <MobileNavbarSlideWrapper />
