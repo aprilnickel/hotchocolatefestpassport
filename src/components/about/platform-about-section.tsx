@@ -1,3 +1,5 @@
+import { apexOrigin } from "@/lib/root-domain";
+
 export function PlatformAboutSection() {
   return (
     <div className="mb-8 rounded-lg border border-burgundy/50 bg-cream/50 px-4 py-5">
@@ -9,6 +11,32 @@ export function PlatformAboutSection() {
           Use it to browse your local festival's vendors and drinks, save
           favourites to your wishlist, and keep a journal of the drinks
           you&apos;ve tried—so you never forget a great sip.
+        </p>
+        <p>
+          <a
+            href={apexOrigin()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium underline hover:no-underline inline-link"
+          >
+            See all active events here
+            <span className="inline-flex shrink-0" aria-hidden>
+              <svg
+                className="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            </span>
+          </a>
         </p>
       </section>
 
