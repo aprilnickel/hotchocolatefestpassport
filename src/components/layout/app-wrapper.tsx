@@ -13,8 +13,7 @@ export function AppWrapper({ children, className }: { children: React.ReactNode,
 
   return (
     <div
-      className={cn("min-h-screen w-full transition-transform duration-300 ease-out md:translate-x-0!", className)}
-      style={{ transform: open ? "translateX(-100%)" : "translateX(0)" }}
+      className={cn("min-h-screen w-full transition-transform duration-300 ease-out", open ? "-translate-x-full md:translate-x-0" : "translate-x-0", className)}
     >
       {children}
     </div>
