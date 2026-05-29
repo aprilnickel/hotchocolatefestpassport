@@ -15,6 +15,12 @@ export * from "./auth-schema";
 
 // User data comes from Better Auth (user table). We reference user.id as text in wishlist/journal.
 
+export const eventStatusEnum = pgEnum("event_status", [
+  "draft",
+  "published",
+  "archived",
+]);
+
 export const dietaryOptionEnum = pgEnum("dietary_option", [
   "gluten-free",
   "dairy-free",
@@ -30,10 +36,26 @@ export const vendorUrlTypeEnum = pgEnum("vendor_url_type", [
   "youtube",
 ]);
 
+export const events = pgTable("events", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  aboutHtml: text("about_html"),
+  startsOn: date("starts_on", { mode: "string" }),
+  endsOn: date("ends_on", { mode: "string" }),
+  status: eventStatusEnum("status").default("published").notNull(),
+  websiteUrl: text("website_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const vendors = pgTable("vendors", {
   id: text("id").primaryKey(),
+  eventId: text("event_id")
+    .notNull()
+    .references(() => events.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
+  slug: text("slug").notNull(),
   description: text("description"),
   dietaryOptions: dietaryOptionEnum("dietary_options").array(),
   openLate: boolean("open_late").default(false).notNull(),
@@ -41,12 +63,18 @@ export const vendors = pgTable("vendors", {
   limitedSeating: boolean("limited_seating").default(false).notNull(),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+},
+(table) => [uniqueIndex("vendors_event_slug").on(table.eventId, table.slug)]
+);
 
-export const vendorsRelations = relations(vendors, ({ many }) => ({
-	vendorUrls: many(vendorUrls),
-	vendorLocations: many(vendorLocations),
-	drinks: many(drinks),
+export const vendorsRelations = relations(vendors, ({ one, many }) => ({
+  event: one(events, {
+    fields: [vendors.eventId],
+    references: [events.id],
+  }),
+  vendorUrls: many(vendorUrls),
+  vendorLocations: many(vendorLocations),
+  drinks: many(drinks),
 }));
 
 export const vendorUrls = pgTable("vendor_urls", {
@@ -83,6 +111,9 @@ export const vendorLocationsRelations = relations(vendorLocations, ({ one }) => 
 
 export const drinks = pgTable("drinks", {
   id: text("id").primaryKey(),
+  eventId: text("event_id")
+    .notNull()
+    .references(() => events.id, { onDelete: "cascade" }),
   vendorId: text("vendor_id")
     .notNull()
     .references(() => vendors.id, { onDelete: "cascade" }),
@@ -99,10 +130,19 @@ export const drinks = pgTable("drinks", {
 });
 
 export const drinksRelations = relations(drinks, ({ one }) => ({
-	vendor: one(vendors, {
-		fields: [drinks.vendorId],
-		references: [vendors.id],
-	}),
+  event: one(events, {
+    fields: [drinks.eventId],
+    references: [events.id],
+  }),
+  vendor: one(vendors, {
+    fields: [drinks.vendorId],
+    references: [vendors.id],
+  }),
+}));
+
+export const eventsRelations = relations(events, ({ many }) => ({
+  vendors: many(vendors),
+  drinks: many(drinks),
 }));
 
 export const wishlistItems = pgTable(

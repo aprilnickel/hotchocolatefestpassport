@@ -57,6 +57,27 @@
       "when": 1742841900000,
       "tag": "0007_drinks_external_id_dates_dietary_options",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1742842000000,
+      "tag": "0008_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1742842100000,
+      "tag": "0009_remove_vendors_slug_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1742842200000,
+      "tag": "0010_events_website_url",
+      "breakpoints": true
     }
   ]
 }

@@ -2,11 +2,8 @@
 
 import { HamburgerIcon } from "@/components/icons/hamburger-icon";
 import { useMoreMenu } from "./more-menu-context";
-import { DesktopNavbar } from "./desktop-navbar";
-import { MobileHeaderTitle } from "./mobile-header-title";
-import { DesktopHeaderTitle } from "./desktop-header-title";
 
-export function Header() {
+export function Header({ children }: { children: React.ReactNode }) {
   const menu = useMoreMenu();
   const moreMenuOpen = menu?.open ?? false;
   const toggleMoreMenu = () => menu?.toggle();
@@ -15,10 +12,7 @@ export function Header() {
     <>
       <header className="sticky top-0 z-10 border-b border-burgundy/20 bg-cream">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
-          <MobileHeaderTitle />
-          <DesktopHeaderTitle />
-
-          <DesktopNavbar />
+          {children}
 
           {/* Hamburger: opens more menu (top right on mobile, right side on desktop) */}
           <button
