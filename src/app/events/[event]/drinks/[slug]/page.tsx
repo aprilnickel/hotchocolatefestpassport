@@ -74,7 +74,9 @@ export default async function DrinkDetailPage({ params }: Props) {
       </Link>
       <article className="rounded-lg border border-burgundy/50 p-6 shadow-md">
         <h1 className="text-2xl">
-          <span className="opacity-80 font-normal">{drink.externalId ? `#${drink.externalId} — ` : ""}</span>
+          <span className="font-normal opacity-80">
+            {drink.externalId ? `#${drink.externalId} — ` : ""}
+          </span>
           <span className="font-bold">{drink.name}</span>
         </h1>
         <p className="mt-2">
@@ -85,12 +87,18 @@ export default async function DrinkDetailPage({ params }: Props) {
             {drink.vendor.name}
           </Link>
           {drink.vendor.vendorLocations.length > 0 && (
-            <span className="opacity-80">{" "}·{" "}{drink.vendor.vendorLocations.map((location) => location.neighbourhood).join(", ")}</span>
+            <span className="opacity-80">
+              {" "}·{" "}
+              {drink.vendor.vendorLocations
+                .map((location) => location.neighbourhood)
+                .join(", ")}
+            </span>
           )}
         </p>
         {drink.flavourNotes && (
           <p className="mt-2 text-sm">
-            <span className="font-medium">Flavour notes:</span>{" "}<span className="italic opacity-80">{drink.flavourNotes}</span>
+            <span className="font-medium">Flavour notes:</span>{" "}
+            <span className="italic opacity-80">{drink.flavourNotes}</span>
           </p>
         )}
         {drink.description && (

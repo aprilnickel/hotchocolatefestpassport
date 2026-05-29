@@ -59,16 +59,21 @@ export default async function WishlistPage({ params }: Props) {
                 className="min-w-0 flex-1 pr-8"
               >
                 <div className="font-medium">
-                  <span className="opacity-80 font-normal">{item.drinkExternalId ? `#${item.drinkExternalId} — ` : ""}</span>
+                  <span className="font-normal opacity-80">
+                    {item.drinkExternalId ? `#${item.drinkExternalId} — ` : ""}
+                  </span>
                   {item.drinkName}
                 </div>
                 <div className="text-sm">
                   {item.vendorName}
-                  {item.vendorNeighbourhoods.length > 0 ? ` · ${item.vendorNeighbourhoods.join(", ")}` : ""}
+                  {item.vendorNeighbourhoods.length > 0
+                    ? ` · ${item.vendorNeighbourhoods.join(", ")}`
+                    : ""}
                 </div>
                 {item.flavourNotes && (
-                  <div className="text-sm opacity-90 mt-1">
-                    Flavour notes:{" "}<span className="italic opacity-80">{item.flavourNotes}</span>
+                  <div className="mt-1 text-sm opacity-90">
+                    Flavour notes:{" "}
+                    <span className="italic opacity-80">{item.flavourNotes}</span>
                   </div>
                 )}
               </Link>
