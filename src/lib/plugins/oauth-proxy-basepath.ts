@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { symmetricEncrypt } from "better-auth/crypto";
 import { oAuthProxy } from "better-auth/plugins";
-import { createAuthMiddleware } from "@better-auth/core/api";
+import { createAuthMiddleware } from "better-auth/api";
 import { parseSetCookieHeader } from "better-auth/cookies";
 
 type OAuthProxyOptions = NonNullable<Parameters<typeof oAuthProxy>[0]>;
