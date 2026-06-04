@@ -1,5 +1,6 @@
 import { PlatformAboutSection } from "@/components/about/platform-about-section";
 
+export const dynamic = "force-dynamic";
 export const metadata = {
   title: "About | Sip Fest Passport",
   description:
