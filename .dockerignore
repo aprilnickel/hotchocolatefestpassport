@@ -7,6 +7,7 @@ node_modules
 .next
 out
 build
+dist/
 
 # git
 .git
@@ -14,16 +15,19 @@ build
 
 # env (secrets; set at runtime)
 .env
-.env*.local
+.env*
 
 # docker
 Dockerfile
 .dockerignore
+docker-compose.yml
 
 # misc
 .DS_Store
 *.md
 *.tsbuildinfo
+.vscode/
+.cursor/
 next-env.d.ts
 .vercel
 coverage
